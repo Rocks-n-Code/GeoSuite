@@ -25,7 +25,7 @@ from .core import lasdisplay
 from .core.las import Aliases, read_data
 from .core.logindex import LogIndex
 from .core.zone import ZoneModel, judge
-from .core.reftops import RefTops
+from .core.reftops import RefTops, make_source, parse_source
 from .core.tops import PALETTE, Pick, TopDef, Well
 
 HERE = os.path.dirname(__file__)
@@ -199,6 +199,7 @@ class WellTopsPlugin:
         d.b_with_logs.clicked.connect(self.wells_with_logs_layer)
         d.b_add_ref.clicked.connect(self._add_ref)
         d.b_del_ref.clicked.connect(self._del_ref)
+        d.reftops.itemDoubleClicked.connect(self._edit_ref)
         d.interpreter.editingFinished.connect(lambda: QgsSettings().setValue("welltops/interpreter",
                                                                              d.interpreter.text()))
         d.b_kb.clicked.connect(lambda: self.refresh_kb(force=True))
@@ -596,25 +597,67 @@ class WellTopsPlugin:
         return out
 
     # ========================================================== reference
+    @staticmethod
+    def _src_key(src):
+        path, opts = parse_source(src)
+        return make_source(os.path.normcase(os.path.abspath(path)), opts)
+
+    def _ask_ref(self, src):
+        """The column dialog for a tops source; [] when cancelled or unreadable."""
+        from .refdialog import ask_sources
+        try:
+            return ask_sources(src, self.dock)
+        except Exception as e:  # noqa: BLE001
+            log(traceback.format_exc(), Qgis.Warning)
+            QMessageBox.warning(self.dock, tr("Reference tops"),
+                                tr("Can't read {}:\n{}").format(parse_source(src)[0], e))
+            return []
+
     def _add_ref(self):
-        fs, _ = QFileDialog.getOpenFileNames(self.dock, tr("Reference tops files"), self._last_dir(),
-                                             "Text (*.txt *.csv *.tsv);;All files (*)")
-        have = {os.path.normcase(os.path.abspath(p)) for p in self.dock.ref_list()}
-        new = [os.path.normpath(f) for f in fs if os.path.normcase(os.path.abspath(f)) not in have]
-        if new:
-            self.dock.reftops.addItems(new)
+        fs, _ = QFileDialog.getOpenFileNames(
+            self.dock, tr("Reference tops files"), self._last_dir(),
+            tr("Tops tables") + " (*.txt *.csv *.tsv *.gpkg *.sqlite *.shp *.dbf *.xlsx *.xls *.ods);;"
+            + tr("All files") + " (*)")
+        have = {self._src_key(p) for p in self.dock.ref_list()}
+        added = False
+        for f in fs:
+            for src in self._ask_ref(os.path.normpath(f)):
+                if self._src_key(src) not in have:
+                    have.add(self._src_key(src))
+                    self.dock.add_ref(src)
+                    added = True
+        if added:
             self.load_reftops()
+
+    def _edit_ref(self, item):
+        """Double-click: choose the columns of a listed source again."""
+        row = self.dock.reftops.row(item)
+        old = item.data(Qt.UserRole)
+        if not os.path.exists(parse_source(old)[0]):
+            return
+        new = self._ask_ref(old)
+        if not new:
+            return
+        self.dock.reftops.takeItem(row)
+        have = {self._src_key(p) for p in self.dock.ref_list()}
+        for k, src in enumerate(new):
+            if self._src_key(src) not in have:
+                self.dock.add_ref(src, row + k)
+        self.load_reftops()
 
     def _del_ref(self):
         for it in self.dock.reftops.selectedItems():
             self.dock.reftops.takeItem(self.dock.reftops.row(it))
         self.load_reftops()
 
-    def add_reftops(self, path):
-        """Add a reference tops file (also for scripts and tests)."""
-        if os.path.normcase(os.path.abspath(path)) not in {os.path.normcase(os.path.abspath(p))
-                                                            for p in self.dock.ref_list()}:
-            self.dock.reftops.addItem(os.path.normpath(path))
+    def add_reftops(self, src, **columns):
+        """Add a reference tops source without the dialog (scripts and tests): a path,
+        optionally with columns, e.g. layer=..., api=..., md=..., fixed=..."""
+        if columns:
+            path, opts = parse_source(src)
+            src = make_source(path, {**opts, **columns})
+        if self._src_key(src) not in {self._src_key(p) for p in self.dock.ref_list()}:
+            self.dock.add_ref(src)
         self.load_reftops()
 
     def load_reftops(self, *_):
@@ -624,12 +667,13 @@ class WellTopsPlugin:
         self._save_settings()
         paths = self.dock.ref_list()
         QgsSettings().setValue("welltops/reftops", "|".join(paths))
-        ok = [p for p in paths if os.path.exists(p)]
-        missing = [p for p in paths if not os.path.exists(p)]
+        ok = [p for p in paths if os.path.exists(parse_source(p)[0])]
+        missing = [p for p in paths if not os.path.exists(parse_source(p)[0])]
         for i in range(self.dock.reftops.count()):
             it = self.dock.reftops.item(i)
-            it.setForeground(QColor(180, 0, 0) if it.text() in missing else QColor(0, 0, 0))
-            it.setToolTip(tr("file not found") if it.text() in missing else it.text())
+            src = it.data(Qt.UserRole)
+            it.setForeground(QColor(180, 0, 0) if src in missing else QColor(0, 0, 0))
+            it.setToolTip(tr("file not found: ") + src if src in missing else src)
         if not ok:
             self.ref = RefTops()
             self.dock.ref_label.setText(tr("{} file(s) not found").format(len(missing)) if missing else "")
@@ -637,17 +681,38 @@ class WellTopsPlugin:
             return
         self.dock.ref_label.setText(tr("reading… (first time can take ~30 s a file)"))
 
-        def done(rt, err):
-            if err is not None or rt is None:
+        def load():
+            parts, bad = [], []
+            for s in ok:
+                try:
+                    parts.append(RefTops.load(s, cache_dir()))
+                except Exception as e:  # noqa: BLE001  (one bad source doesn't stop the others)
+                    log(f"reference tops {s}: {e}", Qgis.Warning)
+                    bad.append((s, str(e)))
+            return (RefTops.merge(parts) if parts else RefTops()), bad
+
+        def done(res, err):
+            if err is not None or res is None:
                 self.dock.ref_label.setText(tr("can't read: {}").format(err))
                 return
+            rt, bad = res
             self.ref = rt
-            txt = tr("{:,} tops on {:,} wells from {} file(s)").format(len(rt), len(rt.by_api), len(ok))
+            txt = tr("{:,} tops on {:,} wells from {} source(s)").format(len(rt), len(rt.by_api),
+                                                                       len(ok) - len(bad))
             if missing:
                 txt += tr("; {} not found").format(len(missing))
+            if bad:
+                txt += tr("; can't read: ") + "; ".join(e for _, e in bad)
+                badset = {s for s, _ in bad}
+                for i in range(self.dock.reftops.count()):
+                    it = self.dock.reftops.item(i)
+                    if it.data(Qt.UserRole) in badset:
+                        it.setForeground(QColor(180, 0, 0))
+                        it.setToolTip(dict(bad)[it.data(Qt.UserRole)])
             self.dock.ref_label.setText(txt)
+            self.dock.ref_label.setWordWrap(True)
             self.refresh_columns(keep_view=True)
-        self._run(tr("Well Tops: reading reference tops"), lambda: RefTops.load_many(ok, cache_dir()), done)
+        self._run(tr("Well Tops: reading reference tops"), load, done)
 
     # ============================================================== store
     def new_store(self):

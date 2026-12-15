@@ -3,14 +3,13 @@ reference tops), elevation (KB) source, the tops list and the section wells.
 Widgets only; plugin.Controller does the work."""
 from __future__ import annotations
 
-import os
-
 from qgis.core import QgsFieldProxyModel, QgsMapLayerProxyModel
 from qgis.gui import QgsDockWidget, QgsFieldComboBox, QgsMapLayerComboBox
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QColor, QIcon, QPixmap
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QComboBox, QDoubleSpinBox, QFormLayout,
                                  QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
+                                 QListWidgetItem,
                                  QPushButton, QScrollArea, QTableWidget, QTableWidgetItem, QToolButton,
                                  QVBoxLayout, QWidget)
 
@@ -90,10 +89,12 @@ class WellTopsDock(QgsDockWidget):
                                    "in the QGIS profile, and is refreshed after every index rebuild."))
         f.addRow("", self.b_with_logs)
         self.reftops = QListWidget()
-        self.reftops.setMaximumHeight(52)
+        self.reftops.setMaximumHeight(70)
         self.reftops.setSelectionMode(QAbstractItemView.ExtendedSelection)
-        self.reftops.setToolTip(tr("Published tops files (e.g. KGS ks_tops.txt, a company tops export): API, "
-                                   "formation and depth columns. All files listed are used together."))
+        self.reftops.setToolTip(tr("Tops from other sources, shown as reference ticks: text (KGS ks_tops.txt, "
+                                   "CSV exports), GeoPackage layers, shapefiles, Excel. Add with +: you choose "
+                                   "the API, name and depth columns. Double-click one to change its columns. "
+                                   "All listed are used together."))
         rrow = QHBoxLayout()
         self.b_add_ref = _btn("+", tr("Add reference tops files"), True)
         self.b_del_ref = _btn("−", tr("Remove the selected files"), True)
@@ -364,11 +365,25 @@ class WellTopsDock(QgsDockWidget):
         return [self.wells.item(i).data(Qt.UserRole) for i in range(self.wells.count())]
 
     def ref_list(self) -> list[str]:
-        return [self.reftops.item(i).text() for i in range(self.reftops.count())]
+        """The reference tops sources (file path, with ?layer=...&api=... when set)."""
+        return [self.reftops.item(i).data(Qt.UserRole) for i in range(self.reftops.count())]
 
-    def set_ref_list(self, paths):
+    def add_ref(self, src: str, row: int = -1):
+        from .core.reftops import describe, make_source, parse_source
+        path, opts = parse_source(src)
+        src = make_source(path, opts)
+        it = QListWidgetItem(describe(src))
+        it.setData(Qt.UserRole, src)
+        it.setToolTip(src)
+        if row < 0:
+            self.reftops.addItem(it)
+        else:
+            self.reftops.insertItem(row, it)
+
+    def set_ref_list(self, sources):
         self.reftops.clear()
-        self.reftops.addItems([os.path.normpath(p) for p in paths])
+        for s in sources:
+            self.add_ref(s)
 
     def folder_list(self) -> list[str]:
         return [self.folders.item(i).text() for i in range(self.folders.count())]

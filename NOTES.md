@@ -112,10 +112,33 @@ Kansas comes first, for the Hutchinson Salt Member project. The KGS public tops
   Still to do before upload:
   - metadata filled 2026-12-14: github.com/Rocks-n-Code/GeoSuite (homepage,
     repository, tracker /issues), email bauer@agapito.com, copyright Matt.
-    The repo is public but empty: push the code (not the dist/ zips) first;
+    Code pushed to main 2026-12-14 (commit 5e19b5d, over HTTPS: no SSH key here);
   - no OSGeo ID needed: plugins.qgis.org login takes GitHub/GitLab/Google;
   - qgisMaximumVersion is left empty (= 3.99). For "QGIS 4 Ready" the code needs
     Qt6 work first (scoped enums, exec_); then set it to 4.99.
+- 2026-12-14, evening:
+  - **Xsec joined the suite** (Matt): engine `xsec/src/xsec` (+ `xsec/pyproject.toml`,
+    `xsec/README.md`, tests in `xsec/tests`), plugin `plugins/xsec_sections`.
+    `scripts/build.py` copies the engine into `xsec_engine/` before zipping (replaces
+    Xsec's build_plugin.py). Client example lines were *not* copied;
+    they stay in `C:\scipts\Xsec\examples`. Xsec's history and ideas: `C:\scipts\Xsec\NOTES.md`.
+    Prepared like the others: Raster menu, category Raster, icon.png, metadata links.
+    Fixed two flake8 F821 (critical on plugins.qgis.org): figure export of several
+    sections called `qio` without importing it (NameError); `LineString` annotation.
+    Tests: engine 6 + 15, plugin 6/6.
+  - **Reference tops from any table** (Matt had picks from another machine:
+    a Hutchinson salt picks CSV, one row per well with
+    top_md/base_md; `ks_hutchinson_salt_tops.gpkg`, 6 layers). `core/reftops.py`:
+    a *source* = path + `?layer=&api=&name=&md=&base=&source=&fixed=&where=&in=`;
+    text, GeoPackage (sqlite3) and OGR tables; one-row-per-well with a fixed pick
+    name; row filter. `refdialog.py`: the column dialog (on + and double-click).
+    A source that fails is shown red, the others still load. Settings keep the
+    `|`-joined list (sources are URL-quoted, so no `|` inside).
+    Checked on Matt's files: CSV 12,745 wells (4,912 with confidence high/medium);
+    public_tops_hutchinson 15,874 wells; KGS ks_tops.txt unchanged (2.09 M picks).
+  - Root README rewritten: how it works, end to end (Matt: "more explanatory").
+    LogVision isn't named there (Matt may not open-source it); Well Tops still reads
+    its JSON output.
 
 Real-data numbers (KS):
 

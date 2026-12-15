@@ -1,0 +1,25 @@
+[general]
+name=Xsec Cross Sections
+qgisMinimumVersion=3.28
+description=Geologic cross sections from GeoTIFF horizons, 3D point clouds (sonar, salt bodies, caprock) and meshes (STL, GOCAD TS, OBJ).
+version=0.1.0
+author=Matthew W. Bauer
+email=bauer@agapito.com
+about=Draw or pick a section line and sample, along it:
+    - gridded horizons (GeoTIFFs or any GDAL raster): straight or user-drawn bent paths, an optional averaged swath, gap projection off neighbouring horizons and stratigraphic order clipping, so units fill cleanly;
+    - 3D point clouds (vector Point Z layers or points with an elevation field): cavern sonar shots, salt-diapir shells, top of caprock. Points within a slab around the section are projected onto it; bodies get an outline polygon (overhangs and several bodies per line are handled) and surfaces a trace that can join the horizon stack;
+    - triangle meshes (STL, GOCAD TSurf, OBJ): cut exactly by the section plane, e.g. cavern STLs from sonar or a 3D salt model.
+    The section is previewed live in a dock (hover to see the position on the map) and exported as SVG/PNG/PDF figures and a GeoPackage of 3D curtains (LineString Z / Polygon Z, for the QGIS 3D view) plus section-space (distance, elevation) layers for CAD. Everything is also available as Processing algorithms for batch runs and models.
+    Requires numpy and matplotlib (bundled with QGIS on Windows and macOS). scipy is used for point-cloud outlines when present (bundled on Windows); without it outlines fall back to shapely's concave hull.
+    Part of GeoSuite, with Well Tops (pick formation tops on well logs) and Surface Grid (grid the picks into GeoTIFF surfaces, which Xsec reads as horizons).
+tracker=https://github.com/Rocks-n-Code/GeoSuite/issues
+repository=https://github.com/Rocks-n-Code/GeoSuite
+homepage=https://github.com/Rocks-n-Code/GeoSuite
+changelog=0.1.0 First release: raster horizons (straight or bent paths, swath averaging, gap projection, stratigraphic order), point-cloud slabs (body outlines, surface traces, salt cut), exact mesh cuts (STL, GOCAD TS, OBJ), live preview dock, bulk mesh editing and groups, per-input relief exaggeration, GeoPackage 3D curtains and figure export, Processing algorithms.
+tags=geology,cross section,profile,section,raster,point cloud,sonar,salt,caprock,stl,mesh,3d,subsurface,python
+category=Raster
+icon=icon.png
+experimental=True
+deprecated=False
+hasProcessingProvider=yes
+server=False

@@ -28,12 +28,21 @@ sections and 3D models.
        while indexing; unchanged files are not read again on the next rebuild.
    - **Wells with logs: add / refresh** adds a layer of the wells that have
      registered logs or LAS files.
-   - *Reference tops*: published tops (e.g. the KGS `ks_tops.txt`): any
-     delimited file with API, formation and depth columns. They are drawn as
-     ticks on the logs and can be copied as starting picks. **+** adds files
-     (several at once), **−** removes the selected ones; all listed files are
-     used together, and a top from a file without a source column is labelled
-     with the file name.
+   - *Reference tops*: tops from elsewhere (e.g. the KGS `ks_tops.txt`, a company
+     export, picks from another machine). They are drawn as ticks on the logs and can
+     be copied as starting picks. Readable: delimited text (comma, tab, `;`, `|`),
+     GeoPackage / SQLite layers, and anything else GDAL opens as a table (shapefile,
+     dBASE, Excel `.xlsx`, `.ods`). **+** adds files (several at once) and asks for
+     the columns: API, formation name, top depth (MD), and optionally base depth and
+     source, pre-filled from the column names, with the first rows shown. A table
+     with **one row per well** and no formation column (e.g. salt top and base per
+     well) gives its picks a name you type; a base column adds "<name> base". For a
+     GeoPackage, select one or more layers. *Only rows where* keeps rows whose
+     column has one of the listed values (e.g. `confidence` in `high, medium`).
+     Double-click a listed source to change its columns; **−** removes the selected
+     ones. All listed sources are used together; a top from a source without a
+     source column is labelled with the file (and layer) name. A source that can't
+     be read is shown in red with the reason, and the others still load.
 4. **Elevation (KB)**. The depth reference of each well comes from:
    - a field in any layer matched by API (e.g. the well layer's ELEVATION
      with ELEV_REF), or otherwise
