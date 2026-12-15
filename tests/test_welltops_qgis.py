@@ -48,6 +48,7 @@ CACHE.mkdir(exist_ok=True)
 wp.cache_dir = lambda: str(CACHE)
 from qgis.testing.mocked import get_iface  # noqa: E402
 from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
+from qgis.PyQt.QtCore import Qt  # noqa: E402
 
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 iface = get_iface()
@@ -645,6 +646,85 @@ def t_keys_refs():
     assert len(pl.ref) == n1 and pl.dock.ref_list() == [os.path.normpath(REF)]
 
 
+def t_ref_formats():
+    """Tops tables in other layouts: one row per well (CSV) and GeoPackage layers, with the
+    column dialog, a row filter, double-click editing and an unreadable source."""
+    import sqlite3
+    from welltops import refdialog
+    from welltops.core import reftops as R
+    pl = S["pl"]
+    a0, a1 = SECTION[0], SECTION[1]
+    # one row per well, no formation column; confidence filter
+    f = OUT / "salt_picks.csv"
+    f.write_text("API,WELL_NAME,confidence,top_md,base_md\n"
+                 f"{a0},A 1,high,1500.5,1900\n{a1},B 2,low,1600,\n", encoding="utf-8")
+    d = refdialog.TopsSourceDialog(str(f))
+    assert d.columns() == dict(api="API", name="", md="top_md", base="base_md", source=""), d.columns()
+    assert d.fixed.isEnabled() and d.fixed.text() == "salt_picks" and d.ok_button.isEnabled()
+    d.fixed.setText("Hutchinson Salt")
+    d.where.setCurrentText("confidence")
+    assert "high (1)" in d.seen.text(), d.seen.text()
+    d.keep.setText("high, medium")
+    srcs = d.sources()
+    assert len(srcs) == 1 and "fixed=Hutchinson%20Salt" in srcs[0] and "in=high,medium" in srcs[0], srcs
+    # a GeoPackage-like table with two layers (plain SQLite tables + gpkg_contents)
+    g = OUT / "tops_layers.gpkg"
+    if g.exists():
+        g.unlink()
+    con = sqlite3.connect(g)
+    con.execute("CREATE TABLE gpkg_contents (table_name TEXT, data_type TEXT)")
+    for t, unit, md in (("public_tops_sc", "SC", 700.0), ("public_tops_hut", "HUT", 1480.0)):
+        con.execute(f"CREATE TABLE {t} (fid INTEGER PRIMARY KEY, geom BLOB, api10 TEXT, unit TEXT, top REAL, base REAL)")
+        con.execute(f"INSERT INTO {t} (api10, unit, top, base) VALUES (?, ?, ?, NULL)", (a0, unit, md))
+        con.execute("INSERT INTO gpkg_contents VALUES (?, 'features')", (t,))
+    con.commit()
+    con.close()
+    d = refdialog.TopsSourceDialog(str(g))
+    assert d.layer_names == ["public_tops_hut", "public_tops_sc"], d.layer_names
+    assert d.columns()["name"] == "unit" and d.columns()["md"] == "top" and "geom" not in d.head
+    for i in range(d.layers.count()):
+        d.layers.item(i).setSelected(True)
+    gsrcs = d.sources()
+    assert len(gsrcs) == 2 and all("layer=public_tops_" in s for s in gsrcs), gsrcs
+    # add them through the + button, the dialog answered by the code above
+    old_files, old_ask = wp.QFileDialog.getOpenFileNames, refdialog.ask_sources
+    answers = {os.path.normpath(str(f)): srcs, os.path.normpath(str(g)): gsrcs}
+    wp.QFileDialog.getOpenFileNames = staticmethod(lambda *a, **k: ([str(f), str(g)], ""))
+    refdialog.ask_sources = lambda src, parent=None: answers[R.parse_source(src)[0]]
+    try:
+        n0 = len(pl.dock.ref_list())
+        pl._add_ref()
+    finally:
+        wp.QFileDialog.getOpenFileNames = old_files
+    assert len(pl.dock.ref_list()) == n0 + 3, pl.dock.ref_list()
+    assert pl.ref.for_well(a0, ["Hutchinson Salt", "Hutchinson Salt base"]) == [
+        ("Hutchinson Salt", 1500.5, "salt_picks.csv (as Hutchinson Salt) [confidence in high,medium]"),
+        ("Hutchinson Salt base", 1900.0, "salt_picks.csv (as Hutchinson Salt) [confidence in high,medium]")], \
+        pl.ref.for_well(a0, ["Hutchinson Salt", "Hutchinson Salt base"])
+    assert not pl.ref.for_well(a1, ["Hutchinson Salt"]), "low-confidence row was not filtered"
+    assert [r[1] for r in pl.ref.for_well(a0, ["HUT", "SC"])] in ([1480.0, 700.0], [700.0, 1480.0])
+    assert pl.dock.reftops.item(n0 + 1).text() == "tops_layers.gpkg : public_tops_hut"
+    # double-click: rename the CSV pick
+    it = pl.dock.reftops.item(n0)
+    refdialog.ask_sources = lambda src, parent=None: [src.replace("Hutchinson%20Salt", "Salt%20top")]
+    try:
+        pl._edit_ref(it)
+    finally:
+        refdialog.ask_sources = old_ask
+    assert pl.ref.for_well(a0, ["Salt top"]) and not pl.ref.for_well(a0, ["Hutchinson Salt"])
+    assert pl.dock.reftops.item(n0).data(Qt.UserRole).count("Salt%20top") == 1
+    # saved and restored with the project settings
+    assert any("layer=public_tops_sc" in s for s in pl.dock.ref_list())
+    # a source with a column that isn't there: the others still load, the bad one is named
+    n_ok = len(pl.ref)
+    pl.add_reftops(str(f), api="API", md="no_such_column")
+    assert len(pl.ref) == n_ok and "can't read" in pl.dock.ref_label.text(), pl.dock.ref_label.text()
+    for i in reversed(range(n0, pl.dock.reftops.count())):
+        pl.dock.reftops.takeItem(i)
+    pl.load_reftops()
+    assert pl.dock.ref_list() == [os.path.normpath(REF)]
+
+
 def t_3dep():
     from welltops.core import elevation
     from welltops.core.elevation import ground_ft
@@ -658,6 +738,7 @@ def t_3dep():
 for name, fn in [("setup", t_setup), ("store", t_store), ("wells", t_wells), ("picks", t_picks),
                  ("section save/load", t_section_save), ("screenshots", t_screens),
                  ("wells with logs", t_with_logs), ("window", t_window), ("registration editor", t_regedit), ("registration footer + links", t_regedit_more),
+                 ("reference tops formats", t_ref_formats),
                  ("las", t_las), ("status", t_status), ("zone", t_zone), ("box section", t_box), ("tab, LAS button, 2 reference files", t_keys_refs),
                  ("3dep", t_3dep)]:
     check(name, fn)

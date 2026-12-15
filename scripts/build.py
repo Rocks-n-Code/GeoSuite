@@ -2,7 +2,7 @@
 
     python scripts/build.py              # dist/<plugin>-<version>.zip for every plugin
     python scripts/build.py --install    # also copy into the default QGIS 3 profile
-    python scripts/build.py welltops     # only some plugins
+    python scripts/build.py welltops     # only some plugins (welltops, surfacegrid, xsec_sections)
     python scripts/build.py --share      # dist/GeoSuite-share-<date>.zip: plugin zips + GETTING_STARTED
 
 After --install, enable the plugins in QGIS: Plugins > Manage and Install Plugins > Installed.
@@ -21,6 +21,29 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ROOT / "plugins"
 DIST = ROOT / "dist"
 SKIP = {"__pycache__", ".pytest_cache"}
+# Xsec's engine lives in xsec/src/xsec (also a command-line package); the plugin ships a
+# generated copy in xsec_sections/xsec_engine, refreshed before every build. Don't edit the copy.
+XSEC_ENGINE = ROOT / "xsec" / "src" / "xsec"
+ENGINE_SKIP = {"cli.py"}          # the command line needs geopandas/rasterio; not shipped
+
+
+def sync_xsec_engine(plugin: Path) -> None:
+    dst = plugin / "xsec_engine"
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.mkdir()
+    for f in sorted(XSEC_ENGINE.glob("*.py")):
+        if f.name not in ENGINE_SKIP:
+            shutil.copy2(f, dst / f.name)
+    # the MKL threading workaround is for one conda env only: inside QGIS numpy is already
+    # loaded, and child processes would inherit the setting
+    init = dst / "__init__.py"
+    t = init.read_text(encoding="utf-8")
+    line = '_os.environ.setdefault("MKL_THREADING_LAYER", "TBB")\n'
+    assert line in t, "MKL line moved: update sync_xsec_engine"
+    init.write_text(t.replace(line, "del _os  # MKL_THREADING_LAYER workaround removed in the plugin build\n"),
+                    encoding="utf-8")
+    (dst / "README.txt").write_text("Generated copy of xsec/src/xsec (scripts/build.py). Don't edit.\n")
 
 
 def plugin_dirs(names=None):
@@ -74,6 +97,8 @@ def main():
     a = ap.parse_args()
     zips = []
     for p in plugin_dirs(a.plugins):
+        if p.name == "xsec_sections":
+            sync_xsec_engine(p)
         z = build_zip(p)
         zips.append(z)
         print(f"{p.name:12s} zip -> {z}")
@@ -85,7 +110,7 @@ def main():
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             for f in zips:
                 z.write(f, Path("GeoSuite") / f.name)
-            for f in ("GETTING_STARTED.md", "SCHEMA.md", "LICENSE"):
+            for f in ("README.md", "GETTING_STARTED.md", "SCHEMA.md", "LICENSE"):
                 z.write(ROOT / f, Path("GeoSuite") / f)
             for p in plugin_dirs(a.plugins):
                 z.write(p / "README.md", Path("GeoSuite") / f"README-{p.name}.md")

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect x="2" y="2" width="60" height="60" rx="6" fill="#ffffff" stroke="#4a4a4a" stroke-width="2"/>
+  <path d="M4 16 C18 12 30 20 44 14 S60 16 60 16 V24 C46 26 34 22 20 27 S4 24 4 24 Z" fill="#c8a165"/>
+  <path d="M4 24 C20 24 32 22 44 25 S60 24 60 24 V38 C46 40 30 36 18 40 S4 38 4 38 Z" fill="#8fb3d9"/>
+  <path d="M4 38 C18 40 30 36 46 40 S60 38 60 38 V60 H4 Z" fill="#b5b5b5"/>
+  <path d="M24 60 C24 46 26 40 22 34 C30 28 40 28 46 34 C40 40 42 46 42 60 Z" fill="#f2d7e6" stroke="#b03a7a" stroke-width="1.6"/>
+  <ellipse cx="33" cy="48" rx="4" ry="6" fill="#ffffff" stroke="#1f4e8c" stroke-width="1.4"/>
+  <g fill="#1f4e8c"><circle cx="29" cy="45" r="0.9"/><circle cx="37" cy="45" r="0.9"/><circle cx="29.5" cy="51" r="0.9"/><circle cx="36.5" cy="51" r="0.9"/></g>
+  <path d="M4 16 C18 12 30 20 44 14 S60 16 60 16" fill="none" stroke="#5b3d12" stroke-width="1.6"/>
+  <path d="M4 24 C20 24 32 22 44 25 S60 24 60 24" fill="none" stroke="#1f4e8c" stroke-width="1.2"/>
+  <path d="M4 38 C18 40 30 36 46 40 S60 38 60 38" fill="none" stroke="#333" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <text x="5" y="11" font-family="Arial" font-size="8" font-weight="bold" fill="#222">A</text>
+  <text x="52" y="11" font-family="Arial" font-size="8" font-weight="bold" fill="#222">A'</text>
+</svg>

@@ -3,18 +3,23 @@
 GeoSuite is a set of free QGIS plugins for subsurface work:
 
 ```
-depth-registered logs  ->  pick tops  ->  grid surfaces  ->  (cross sections, 3D)
-  (LIC / DRA / LAS)       (Well Tops)    (Surface Grid)
+depth-registered logs  ->  pick tops  ->  grid surfaces  ->  cross sections
+  (LIC / DRA / LAS)       (Well Tops)    (Surface Grid)      (Xsec)
 ```
+
+How the pieces fit together is explained in [README.md](README.md).
 
 - **Well Tops**: shows raster well logs (TIFF/PNG/JPG with a depth
   registration) and LAS curves side by side in a log cross section. You click
   on the logs to pick formation tops. Picks are saved to a GeoPackage.
 - **Surface Grid**: turns the picks into GeoTIFF surfaces (TIN, kriging,
   splines, IDW…) with cross-validation.
+- **Xsec Cross Sections**: cross sections through the surfaces, point clouds
+  (sonar, salt shells) and meshes (STL, GOCAD, OBJ), as figures and 3D layers.
 
-Both are experimental (Well Tops 0.2.0, Surface Grid 0.1.0). Keep a backup of
-your tops GeoPackage, and report problems to Matt Bauer.
+All three are experimental (Well Tops 0.2.0, Surface Grid 0.1.0, Xsec 0.1.0).
+Keep a backup of your tops GeoPackage, and report problems on
+[GitHub](https://github.com/Rocks-n-Code/GeoSuite/issues).
 
 ---
 
@@ -27,26 +32,27 @@ your tops GeoPackage, and report problems to Matt Bauer.
 | Well spots | A point layer of wells with an API / UWI field (10, 12 or 14 digits, dashes allowed). Kansas: the KGS wells layer. |
 | Logs (one or both) | **Raster logs** with a depth registration file next to each image: Petra `.LIC` (NeuraLog, Petra) or GeoGraphix / MJ `.DRA`. LogVision output (`summary.jsonl`, `*.json.gz`) also works. **LAS 2.0 files**: the API comes from a file name that starts with the API (`1505510016_xxx.las`, as KGS names them) or from the API/UWI line in the header. |
 | KB elevation | A field matched by API (e.g. the KGS wells layer's `ELEVATION` + `ELEV_REF`), a DEM, or USGS 3DEP online (US only). |
-| Reference tops (optional) | Any CSV/TXT with API, formation and depth columns, e.g. the KGS tops download (`ks_tops.txt`). You can add several files. |
+| Reference tops (optional) | Tops from elsewhere, shown as ticks on the logs: the KGS tops download (`ks_tops.txt`), a CSV/TXT export, GeoPackage layers, a shapefile or an Excel sheet. One row per pick (with a formation column) or one row per well (top and base depth columns). You choose the columns when you add it. You can add several. |
 
 ---
 
 ## 2. Install
 
-You will get two zip files: `welltops-0.2.0.zip` and `surfacegrid-0.1.0.zip`.
-**Do not unzip them.**
+You will get three zip files: `welltops-0.2.0.zip`, `surfacegrid-0.1.0.zip` and
+`xsec_sections-0.1.0.zip`. **Do not unzip them.** Install only the ones you need.
 
 1. Start QGIS.
 2. **Plugins > Manage and Install Plugins… > Install from ZIP**.
 3. Click **…**, choose `welltops-0.2.0.zip`, then **Install Plugin**. Accept
    the warning about plugins from untrusted sources.
-4. Do the same for `surfacegrid-0.1.0.zip`.
-5. Check both under the **Installed** tab. They are marked experimental. If
+4. Do the same for `surfacegrid-0.1.0.zip` and `xsec_sections-0.1.0.zip`.
+5. Check them under the **Installed** tab. They are marked experimental. If
    you can't find them, tick *Show also experimental plugins* in **Settings**
    of the same window.
 6. You should now see:
    - a **Well Tops** button on the Plugins toolbar, and **Vector > Well Tops**;
-   - **Surface Grid** in the Processing Toolbox (**Processing > Toolbox**) and in **Raster > Surface Grid**.
+   - **Surface Grid** in the Processing Toolbox (**Processing > Toolbox**) and in **Raster > Surface Grid**;
+   - an **Xsec** button on the Plugins toolbar, **Raster > Xsec**, and *Xsec cross sections* in the Processing Toolbox.
 
 **Update:** install the newer zip the same way; it replaces the old version.
 Restart QGIS afterwards. Your tops GeoPackages, settings and aliases are kept.
@@ -98,6 +104,16 @@ Manage and Install Plugins > Installed.
      on (see *Zone* below).
 5. **Reference tops**: **+** to add one or more tops files. Their tops are
    drawn as small ticks on the logs and help you find the zone.
+   - A window asks which columns hold the **API**, the **formation name** and
+     the **top depth (MD)**, and optionally a **base depth** and a **source**.
+     They are pre-filled from the column names and the first rows are shown.
+   - **One row per well** (e.g. a salt top and base per well, no formation
+     column): leave *Formation name column* at — and type the *Pick name*.
+     A base column adds a second pick, "<name> base".
+   - **GeoPackage**: select one or more layers; they get the same columns.
+   - **Only rows where**: keep only some rows, e.g. column `confidence`,
+     values `high, medium`. The values found in the file are listed under it.
+   - **Double-click** a listed file to change its columns; **−** removes it.
 6. **Interpreter**: your initials. They are stored with every pick.
 7. **Elevation (KB)**: choose the layer and field with KB elevations (or a
    DEM, or 3DEP), and the reference field if there is one (KB / DF / GL).
@@ -230,7 +246,25 @@ grid should sit on the log's printed depth lines.
 
 ---
 
-## 6. Where things are saved
+## 6. Cross sections (Xsec)
+
+1. Click **Xsec** on the toolbar (or *Raster > Xsec*). A control panel and a
+   section view open.
+2. **Section line**: *Draw on map* (click points, right click to finish) or
+   *From layer* (a line layer, with a name field).
+3. **Inputs**: **+ Rasters** for surfaces (e.g. the Surface Grid GeoTIFFs and a
+   DEM), **+ Point layers** for sonar or salt-shell points, **+ Mesh files**
+   for STL / GOCAD / OBJ. Use *Sort rasters by elevation*, or the arrows, to
+   put the surfaces in order, top first.
+4. **Update section**. Hover over the section to see the position on the map.
+5. **Export figure…** (SVG/PNG/PDF) or **Export GeoPackage…** (3D layers).
+
+Try it first with *Processing Toolbox > Xsec cross sections > Create salt-dome
+demo data*. The full guide is in the plugin's help (*Raster > Xsec > Xsec help*).
+
+---
+
+## 7. Where things are saved
 
 | What | Where |
 | --- | --- |
@@ -244,7 +278,7 @@ elevation for every pick.
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 - **"no registered logs" when clicking a well**: the well has neither a
   registered image nor a LAS file in the index. Check the API field, add the
@@ -259,13 +293,13 @@ elevation for every pick.
   reference tops file (~30 s for the KGS file) are cached afterwards.
 - Error details: **View > Panels > Log Messages**, tab *Well Tops*.
 
-## 8. Limitations
+## 9. Limitations
 
 - Wells are treated as vertical (TVD = MD); deviation surveys aren't used yet.
 - Depths in feet.
 - Experimental. Keep a copy of your tops GeoPackage.
 
-## 9. Licence and credits
+## 10. Licence and credits
 
 Copyright (C) 2026 Matthew W. Bauer. GPL v2 or later. LAS curve aliases from
 [AlasKA](https://github.com/FRI-Energy-Analytics/alaska) (MIT licence,
