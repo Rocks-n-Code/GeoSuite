@@ -262,7 +262,7 @@ class LogSectionView(QGraphicsView):
     pickDelete = pyqtSignal(str, str)               # api10, top
     hovered = pyqtSignal(str, float)                # api10 ('' = none), md
     columnMenu = pyqtSignal(str, float, str, QPoint)   # api10, md, top under cursor ('' none), global pos
-    activeTopKey = pyqtSignal(int)                  # 1-9 pressed
+    activeTopKey = pyqtSignal(int)                  # 1-9, 0 pressed (index 0-9)
     cycleTop = pyqtSignal(int)                      # Tab: +1, Shift+Tab: -1
     statusKey = pyqtSignal(str)                     # C over a well: toggle checked
 
@@ -464,28 +464,31 @@ class LogSectionView(QGraphicsView):
     def _draw_refs(self, hung, font):
         sc = self.scene()
         names = {d.name: d for d in self.defs}
-        path = QPainterPath()
+        paths = {}                                       # tick colour -> path
+        k = 1 / max(0.01, self.transform().m11())
         for c in hung:
             for name, md, src in c.refs:
-                if not self.ref_all and name not in names:
+                d = names.get(name)
+                if not self.ref_all and d is None:
                     continue
                 y = md + c.offset
                 x1 = c.x + self.col_width
-                path.moveTo(x1 - 14 / max(0.01, self.transform().m11()), y)
-                path.lineTo(x1 + 4 / max(0.01, self.transform().m11()), y)
-                t = QGraphicsSimpleTextItem(name if self.ref_all else "ref")
+                col = QColor(d.color) if d else QColor(110, 110, 110)
+                path = paths.setdefault(col.name(), QPainterPath())
+                path.moveTo(x1 - 14 * k, y)
+                path.lineTo(x1 + 4 * k, y)
+                t = QGraphicsSimpleTextItem(f"{name} (ref)")
                 t.setFont(font)
-                d = names.get(name)
-                t.setBrush(QBrush(QColor(d.color) if d else QColor(110, 110, 110)))
-                t.setOpacity(0.8)
+                t.setBrush(QBrush(col.darker(130)))
+                t.setOpacity(0.9)
                 t.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
-                t.setPos(x1 + 3 / max(0.01, self.transform().m11()), y - 6 / max(0.01, self.transform().m22()))
-                t.setToolTip(f"{name}: {md:,.0f} ft MD ({src or 'reference'})")
+                t.setPos(x1 + 5 * k, y - 6 / max(0.01, self.transform().m22()))
+                t.setToolTip(f"Reference {name}: {md:,.0f} ft MD ({src or 'reference'})")
                 t.setZValue(8)
                 sc.addItem(t)
                 self._top_items.append(t)
-        if not path.isEmpty():
-            pen = QPen(QColor(60, 60, 60), 1.2, Qt.SolidLine)
+        for col, path in paths.items():
+            pen = QPen(QColor(col), 2.0, Qt.SolidLine)
             pen.setCosmetic(True)
             it = QGraphicsPathItem(path)
             it.setPen(pen)
@@ -640,7 +643,7 @@ class LogSectionView(QGraphicsView):
 
     _OWN_KEYS = {Qt.Key_W, Qt.Key_A, Qt.Key_S, Qt.Key_D, Qt.Key_C, Qt.Key_F, Qt.Key_Tab, Qt.Key_Backtab,
                  Qt.Key_Delete, Qt.Key_Backspace, Qt.Key_Plus, Qt.Key_Equal, Qt.Key_Minus,
-                 *range(Qt.Key_1, Qt.Key_9 + 1)}
+                 *range(Qt.Key_0, Qt.Key_9 + 1)}
 
     def event(self, e):
         # keep single-key shortcuts of QGIS (or other plugins) from taking our keys
@@ -670,8 +673,8 @@ class LogSectionView(QGraphicsView):
             back = k == Qt.Key_Backtab or bool(e.modifiers() & Qt.ShiftModifier)
             self.cycleTop.emit(-1 if back else 1)
             return
-        if Qt.Key_1 <= k <= Qt.Key_9:
-            self.activeTopKey.emit(k - Qt.Key_1)
+        if Qt.Key_0 <= k <= Qt.Key_9 and not (e.modifiers() & (Qt.ControlModifier | Qt.AltModifier)):
+            self.activeTopKey.emit(9 if k == Qt.Key_0 else k - Qt.Key_1)    # 1-9, 0 = 10th
             return
         if k in (Qt.Key_Delete, Qt.Key_Backspace):
             hit = self.pick_at(self.viewport().mapFromGlobal(self.cursor().pos()))

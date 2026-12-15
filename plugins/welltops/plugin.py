@@ -250,6 +250,9 @@ class WellTopsPlugin:
         v.activeTopKey.connect(self._top_key)
         v.cycleTop.connect(self.cycle_top)
         v.statusKey.connect(self.toggle_checked)
+        for i, key in enumerate("1234567890"):      # anywhere in the section window, not only the logs
+            sc = QShortcut(QKeySequence(key), self.sdock, lambda i=i: self._top_key(i))
+            sc.setContext(Qt.WidgetWithChildrenShortcut)
         QShortcut(QKeySequence.Undo, self.sdock, self.do_undo)
         QShortcut(QKeySequence.Redo, self.sdock, self.do_redo)
         QShortcut(QKeySequence("Ctrl+Shift+Z"), self.sdock, self.do_redo)

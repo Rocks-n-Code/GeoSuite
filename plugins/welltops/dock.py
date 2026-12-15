@@ -173,7 +173,7 @@ class WellTopsDock(QgsDockWidget):
         hh.setSectionResizeMode(3, QHeaderView.ResizeToContents)
         self._zone = set()
         self.tops.setMinimumHeight(130)
-        self.tops.setToolTip(tr("The selected top is the one you pick (keys 1-9 in the section). "
+        self.tops.setToolTip(tr("The selected top is the one you pick (keys 1-9 and 0 in the section). "
                                 "Double-click the colour to change it, the name to rename."))
         v.addWidget(self.tops)
         row = QHBoxLayout()
@@ -302,10 +302,12 @@ class WellTopsDock(QgsDockWidget):
             c = QTableWidgetItem()
             c.setIcon(swatch(d.color))
             c.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+            if i < 10:
+                c.setText("1234567890"[i])                     # its key in the section window
             c.setToolTip(tr("Double-click to change the colour"))
             n = QTableWidgetItem(d.name)
             n.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
-            n.setToolTip(f"{d.name}  (key {i + 1})" if i < 9 else d.name)
+            n.setToolTip(f"{d.name}  (key {'1234567890'[i]})" if i < 10 else d.name)
             k = QTableWidgetItem(str(counts.get(d.name, 0)))
             k.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
             k.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
