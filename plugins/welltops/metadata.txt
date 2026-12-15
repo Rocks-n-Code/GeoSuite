@@ -1,0 +1,20 @@
+[general]
+name=Well Tops
+qgisMinimumVersion=3.28
+description=Pick formation tops on depth-registered raster well logs and LAS curves in a zoomable log cross section; tops are saved to a GeoPackage for gridding surfaces.
+version=0.2.0
+author=Matthew W. Bauer
+email=matthew.w.bauer.pg@gmail.com
+about=Click wells on the map (or drag a box) to build a log cross section from depth-registered raster logs (Petra .LIC or MJ/GeoGraphix .DRA calibrations, or LogVision results) and LAS 2.0 curves (GR by default; curve names matched with the AlasKA dictionaries plus your own aliases). Hang the logs on subsea elevation, measured depth or a flattening surface, define tops with colours, and pick them by clicking on the logs. Correlation lines are solid between picked wells and dashed where a well has no pick yet. Published tops (e.g. the Kansas Geological Survey tops file) are shown as reference ticks and can be copied as starting picks. KB comes from a field in any layer matched by API, from a DEM or from USGS 3DEP ground elevation. Track which wells are checked, flag logs that do not reach the zone of interest, and fix depth registrations in a built-in editor. Picks are stored as a GeoPackage (x, y, MD, KB, elevation) that the Surface Grid plugin turns into GeoTIFF surfaces. Python dependencies: numpy, scipy and Pillow, all bundled with QGIS on Windows (on Linux/macOS install python3-scipy and python3-pil if missing). Network: only the optional USGS 3DEP elevation lookup contacts a web service (epqs.nationalmap.gov), and only for the well coordinates you ask it for. Part of an open geology and geophysics suite for QGIS.
+tracker=https://github.com/Rocks-n-Code/GeoSuite/issues
+repository=https://github.com/Rocks-n-Code/GeoSuite
+homepage=https://github.com/Rocks-n-Code/GeoSuite
+changelog=0.2.0 LAS curves (AlasKA aliases), well check status, zone check, box-to-section projection, several reference tops files, Tab cycles tops, WASD scrolling, registration editor: Save closes, last section bottom editable, clickable problems.
+  0.1.0 First version: log index, log cross section, top picking, KB sources, reference tops, GeoPackage store.
+tags=geology,well log,raster log,las,tops,formation tops,correlation,cross section,subsurface,petroleum,geothermal,education
+category=Vector
+icon=icon.png
+experimental=True
+deprecated=False
+hasProcessingProvider=no
+server=False
