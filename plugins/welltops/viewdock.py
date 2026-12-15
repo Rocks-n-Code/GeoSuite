@@ -28,7 +28,7 @@ HELP_HTML = """
 <table cellpadding="3">
 <tr><td><b>Click a log</b></td><td>pick the active top there (moves its pick if the well has one)</td></tr>
 <tr><td><b>Drag a pick</b></td><td>move it</td></tr>
-<tr><td><b>1 – 9</b></td><td>choose the active top (the order of the Tops list); also the <i>Top</i> box</td></tr>
+<tr><td><b>1 – 9, 0</b></td><td>choose the active top by its place in the Tops list (0 = the 10th); also the <i>Top</i> box</td></tr>
 <tr><td><b>Tab / Shift+Tab</b></td><td>next / previous top (wraps around)</td></tr>
 <tr><td><b>Del</b> over a pick</td><td>delete it</td></tr>
 <tr><td><b>Ctrl+Z / Ctrl+Y</b></td><td>undo / redo picks</td></tr>
@@ -82,8 +82,8 @@ in the Wells with logs layer (red outline). Dotted lines in the logs show expect
 <h4>Display</h4>
 <p><b>Datum</b>: subsea Z (elevation = KB − MD, the default), measured depth, or flattened on a surface
 raster. <b>Spacing</b>: equal or by distance. <b>Width</b>: log column width.
-<b>Reference tops</b>: ticks of the reference file's tops at the right edge of each log (<i>all</i>: every
-named top).</p>
+<b>Reference tops</b>: ticks in the top's colour at the right edge of each log, labelled
+<i>name (ref)</i> (<i>all</i>: every reference top, including tops not in your list, in grey).</p>
 <p>Correlation lines are <b>solid</b> between wells that both have a pick and <b>dashed</b> through wells
 that do not have one yet.</p>
 <h4>Depth registration</h4>

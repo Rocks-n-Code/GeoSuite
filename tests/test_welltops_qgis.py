@@ -622,6 +622,28 @@ def t_keys_refs():
     pl.set_active(names[-1])
     QApplication.sendEvent(v, QKeyEvent(QEvent.KeyPress, Qt.Key_Tab, Qt.NoModifier))
     assert pl.active_top() == names[0]                          # wraps around
+    # number keys: 2 picks the 2nd top; 0 is the 10th (nothing if there are fewer)
+    QApplication.sendEvent(v, QKeyEvent(QEvent.KeyPress, Qt.Key_2, Qt.NoModifier, "2"))
+    assert pl.active_top() == names[1], pl.active_top()
+    QApplication.sendEvent(v, QKeyEvent(QEvent.KeyPress, Qt.Key_0, Qt.NoModifier, "0"))
+    assert pl.active_top() == (names[9] if len(names) >= 10 else names[1]), pl.active_top()
+    so = QKeyEvent(QEvent.ShortcutOverride, Qt.Key_0, Qt.NoModifier, "0")
+    QApplication.sendEvent(v, so)
+    assert so.isAccepted()
+    from qgis.PyQt.QtWidgets import QShortcut
+    keys = {s.key().toString(): s for s in pl.sdock.findChildren(QShortcut)}
+    assert all(k in keys for k in "1234567890"), sorted(keys)
+    assert keys["1"].context() == Qt.WidgetWithChildrenShortcut
+    keys["1"].activated.emit()                                  # e.g. focus on the Top box
+    assert pl.active_top() == names[0]
+    assert pl.dock.tops.item(0, 0).text() == "1"
+    # reference ticks are labelled with the top's name
+    from qgis.PyQt.QtWidgets import QGraphicsSimpleTextItem
+    pl._refs_changed()
+    labels = [it.text() for it in v._top_items if isinstance(it, QGraphicsSimpleTextItem)]
+    refl = [t for t in labels if t.endswith(" (ref)")]
+    assert "ref" not in labels and all(len(t) > 6 for t in refl), labels
+    print("    ref labels:", len(refl), refl[:3])
     # WASD scrolls the section
     pl.zoom_to_active()
     v.scale(3.0, 3.0)
