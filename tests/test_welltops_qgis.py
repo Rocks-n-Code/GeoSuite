@@ -234,6 +234,19 @@ def t_window():
     app.processEvents()
     tb = sd.titleBarWidget()
     assert tb is sd.title and tb.b_full and tb.b_min and tb.b_close and tb.b_help
+    # dragged out / dragged back in / QGIS restoring its place: the buttons come back
+    for step, want_float in ((lambda: sd.setFloating(True), True), (lambda: sd.setFloating(False), False),
+                             (lambda: sd.setFloating(True), True), (lambda: mw.restoreDockWidget(sd), True),
+                             (lambda: sd.set_floating_window(False), False)):
+        step()
+        for _ in range(3):
+            app.processEvents()
+        if want_float:
+            f = sd.windowFlags()
+            assert sd.isFloating() and sd.titleBarWidget() is None and (f & Qt.WindowMinimizeButtonHint) \
+                and (f & Qt.Tool) != Qt.Tool, (int(f), sd.titleBarWidget())
+        else:
+            assert not sd.isFloating() and sd.titleBarWidget() is sd.title and sd.title.b_full.isVisible()
     # overview: visible, inside the view, moves the view on click and drag
     pl.zoom_to_active()
     v.scale(1.0, 3.0)

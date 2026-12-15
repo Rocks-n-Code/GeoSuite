@@ -279,6 +279,36 @@ class SectionDock(QgsDockWidget):
         self.b_dock.setVisible(floating)
         if floating and not self.isFullScreen() and self.titleBarWidget() is not None:
             self._when_released()
+        self._check_chrome_later()
+
+    def _check_chrome_later(self):
+        from qgis.PyQt.QtCore import QTimer
+        QTimer.singleShot(0, self.check_chrome)
+
+    def check_chrome(self):
+        """Put the window buttons back whatever moved the dock: docked = our title bar
+        (help, minimize, full screen, float, close); floating = a normal window with
+        the system minimize / maximize / close. Docking by dragging, or QGIS restoring
+        the dock's saved place, would otherwise leave a bare title or a tool window."""
+        if self.isFullScreen():
+            return
+        if QApplication.mouseButtons() != Qt.NoButton:      # mid-drag: look again when released
+            from qgis.PyQt.QtCore import QTimer
+            QTimer.singleShot(150, self.check_chrome)
+            return
+        if not self.isFloating():
+            if self.titleBarWidget() is not self.title:
+                self.setTitleBarWidget(self.title)
+                self.title.show()
+            self.b_dock.setVisible(False)
+        elif self.titleBarWidget() is not None or not (self.windowFlags() & Qt.WindowMinimizeButtonHint) \
+                or (self.windowFlags() & Qt.Tool) == Qt.Tool:
+            if self.isVisible():
+                self.set_floating_window(True)
+
+    def showEvent(self, e):  # noqa: N802
+        super().showEvent(e)
+        self._check_chrome_later()
 
     def _when_released(self):
         """Turn a dock that was dragged out into a normal window once the mouse
