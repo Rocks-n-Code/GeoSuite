@@ -64,7 +64,7 @@ def ground_ft(points: Iterable[tuple[float, float]], use_py3dep: bool = True,
                 _cache[p] = None if v is None else float(v) * 3.280839895
             todo = []
         except Exception:  # noqa: BLE001  (not installed, or service error: fall back)
-            pass
+            todo = list(todo)                                 # ask the USGS web service below
     for k, p in enumerate(todo):
         if cancelled and cancelled():
             break

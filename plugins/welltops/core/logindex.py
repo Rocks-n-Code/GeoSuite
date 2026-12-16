@@ -151,6 +151,8 @@ class LogIndex:
                     try:
                         im = read_logvision_result(p)
                     except Exception:  # noqa: BLE001
+                        im = False                            # unreadable result: skip it
+                    if im is False:
                         continue
                     st["results"] += 1
                     if im is not None:
@@ -172,6 +174,8 @@ class LogIndex:
             try:
                 im = read_lic(p, image) if p.lower().endswith(".lic") else read_dra(p, image)
             except Exception:  # noqa: BLE001
+                im = False                                    # unreadable calibration: skip it
+            if im is False:
                 continue
             st["calibrations"] += 1
             if im is None:

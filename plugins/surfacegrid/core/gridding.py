@@ -480,7 +480,7 @@ def cross_validate(x, y, z, method: str = "tin", max_points: int = 300, **kw):
                                vario=vario, **kw)
             res[j] = float(np.ravel(v)[0]) - z[i]
         except Exception:  # noqa: BLE001
-            pass
+            res[j] = np.nan                                   # this point can't be predicted
         keep[i] = True
     return res, idx
 

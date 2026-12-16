@@ -240,7 +240,7 @@ def _build(cfg, project, feedback, only, given_lines, crs):
         named.append((n, c))
     lines = named
     if only:
-        lines = [l for l in lines if l[0] == only] or lines[:1]
+        lines = [ly for ly in lines if ly[0] == only] or lines[:1]
     if cfg.extend:
         lines = [(n, np.asarray(extend_line(c, cfg.extend).coords)[:, :2]) for n, c in lines]
 
@@ -251,7 +251,8 @@ def _build(cfg, project, feedback, only, given_lines, crs):
             try:
                 horizon_res.append(_cell_in_crs(lyr, crs, project))
             except Exception:  # noqa: BLE001
-                pass
+                horizon_res.append(None)                      # unknown cell size
+        horizon_res = [r for r in horizon_res if r]
         longest = max(Polyline(c).length for _, c in lines)
         step = min(horizon_res) if horizon_res else longest / 500.0
         step = max(step, longest / 5000.0)        # at most ~5000 stations
