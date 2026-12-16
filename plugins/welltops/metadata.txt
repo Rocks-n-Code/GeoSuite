@@ -9,7 +9,7 @@ about=Click wells on the map (or drag a box) to build a log cross section from d
 tracker=https://github.com/Rocks-n-Code/GeoSuite/issues
 repository=https://github.com/Rocks-n-Code/GeoSuite
 homepage=https://github.com/Rocks-n-Code/GeoSuite
-changelog=0.2.1 Code cleanup for the plugin security scan (no change in behaviour).
+changelog=0.2.1 Code cleanup for the plugin security scan; Well Tops remembers the tops file of each project; opening Xsec closes Well Tops and vice versa (with a prompt you can turn off); one help button when the section window is docked.
   0.2.0 LAS curves (AlasKA aliases), well check status, zone check, box-to-section projection, several reference tops files, Tab cycles tops, WASD scrolling, registration editor: Save closes, last section bottom editable, clickable problems; reference tops from CSV, Excel, GeoPackage or shapefile with a column dialog; labelled reference tops in the section; keys 1-9 and 0 choose the top; the floating section window keeps its minimise and maximise buttons.
   0.1.0 First version: log index, log cross section, top picking, KB sources, reference tops, GeoPackage store.
 tags=geology,well log,raster log,las,tops,formation tops,correlation,cross section,subsurface,petroleum,geothermal,education
