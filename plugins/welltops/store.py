@@ -22,18 +22,18 @@ SCHEMA_VERSION = "1"
 
 F = ogr.OFTString
 R = ogr.OFTReal
-I = ogr.OFTInteger
+INT = ogr.OFTInteger
 
 FIELDS = {
     "tops": [("api10", F), ("api", F), ("well_name", F), ("top", F), ("md_ft", R), ("tvd_ft", R),
              ("kb_ft", R), ("kb_ref", F), ("kb_source", F), ("elev_ft", R), ("x", R), ("y", R),
              ("lon", R), ("lat", R), ("source", F), ("interpreter", F), ("picked_at", F),
-             ("quality", I), ("comment", F), ("log_image", F), ("log_section", I)],
-    "top_defs": [("name", F), ("color", F), ("ord", I), ("kind", F), ("description", F), ("width", R)],
+             ("quality", INT), ("comment", F), ("log_image", F), ("log_section", INT)],
+    "top_defs": [("name", F), ("color", F), ("ord", INT), ("kind", F), ("description", F), ("width", R)],
     "wells": [("api10", F), ("api", F), ("name", F), ("x", R), ("y", R), ("lon", R), ("lat", R),
               ("kb_ft", R), ("kb_ref", F), ("kb_source", F), ("td_ft", R), ("log_image", F),
-              ("log_section", I), ("las_path", F), ("status", F), ("status_by", F), ("status_at", F)],
-    "xsections": [("name", F), ("apis", F), ("datum", F), ("created", F), ("projected", I)],
+              ("log_section", INT), ("las_path", F), ("status", F), ("status_by", F), ("status_at", F)],
+    "xsections": [("name", F), ("apis", F), ("datum", F), ("created", F), ("projected", INT)],
     "welltops_meta": [("key", F), ("value", F)],
 }
 GEOM = {"tops": ogr.wkbPoint25D, "wells": ogr.wkbPoint, "xsections": ogr.wkbLineString,

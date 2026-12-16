@@ -200,7 +200,7 @@ def image_dpi(path: str) -> float:
             if d:
                 return float(max(d))
     except Exception:  # noqa: BLE001
-        pass
+        return 0.0                                            # unreadable image: no dpi
     return 0.0
 
 
@@ -354,8 +354,8 @@ def from_logimage(img: LogImage) -> EditCal:
         try:
             cal = (read_lic_edit if p.lower().endswith(".lic") else read_dra_edit)(p, img.path, w, h, dpi)
         except Exception:  # noqa: BLE001
-            continue
-        if cal.sections:
+            cal = None                                        # unreadable file: try the next one
+        if cal is not None and cal.sections:
             # the index came from a LogVision result: a same-creator file is the same registration
             return cal
     cal = EditCal(image_path=img.path, width=w, height=h, dpi=dpi, well=img.api, source=img.source,

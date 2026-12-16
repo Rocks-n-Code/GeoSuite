@@ -775,9 +775,9 @@ class WellTopsPlugin:
         uri = f"{self.store.path}|layername=tops"
         prj = QgsProject.instance()
         lyr = None
-        for l in prj.mapLayers().values():
-            if isinstance(l, QgsVectorLayer) and l.source().replace("\\", "/").lower() == uri.replace("\\", "/").lower():
-                lyr = l
+        for ly in prj.mapLayers().values():
+            if isinstance(ly, QgsVectorLayer) and ly.source().replace("\\", "/").lower() == uri.replace("\\", "/").lower():
+                lyr = ly
         if lyr is None:
             lyr = QgsVectorLayer(uri, tr("Tops ({})").format(os.path.splitext(os.path.basename(self.store.path))[0]),
                                  "ogr")
@@ -1693,8 +1693,9 @@ class WellTopsPlugin:
                 try:
                     p = ct.transform(g.asPoint())
                 except Exception:  # noqa: BLE001
-                    continue
-                out[a] = (p.x(), p.y())
+                    p = None                                  # can't transform: leave the well out
+                if p is not None:
+                    out[a] = (p.x(), p.y())
         finally:
             QApplication.restoreOverrideCursor()
         self._wellxy = (key, out)

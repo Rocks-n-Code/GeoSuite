@@ -195,8 +195,8 @@ class SectionsAlgorithm(_Base):
         bodies = self.parameterAsLayerList(parameters, self.BODIES, context)
         surfs = self.parameterAsLayerList(parameters, self.SURFACES, context)
         meshes = self.parameterAsFileList(parameters, self.MESHES, context) if hasattr(
-            self, "parameterAsFileList") else [l if isinstance(l, str) else l.source()
-                                               for l in parameters.get(self.MESHES) or []]
+            self, "parameterAsFileList") else [ly if isinstance(ly, str) else ly.source()
+                                               for ly in parameters.get(self.MESHES) or []]
         mesh_crs = self.parameterAsCrs(parameters, self.MESH_CRS, context)
         crs = _working_crs(src, context, rasters + lrasters)
         lines = _lines_from_source(src, crs, name_field, context, feedback)
@@ -220,7 +220,7 @@ class SectionsAlgorithm(_Base):
         zs = self.parameterAsDouble(parameters, self.RASTER_Z_SCALE, context)
         lzs = self.parameterAsDouble(parameters, self.LINE_Z_SCALE, context)
         lrel = self.parameterAsDouble(parameters, self.LINE_RELIEF, context) or 1.0
-        for lyr, role, scale in [(l, "line", lzs) for l in lrasters] + [(l, "horizon", zs) for l in rasters]:
+        for lyr, role, scale in [(ly, "line", lzs) for ly in lrasters] + [(ly, "horizon", zs) for ly in rasters]:
             layers[lyr.id()] = lyr
             cfg.items.append(InputItem(kind="raster", name=cfg.unique_name(lyr.name()), layer_id=lyr.id(),
                                        role=role, z_scale=scale, color=cfg.next_color(),
@@ -229,7 +229,7 @@ class SectionsAlgorithm(_Base):
         close = self.parameterAsBool(parameters, self.CLOSE_BASE, context)
         cuts = self.parameterAsBool(parameters, self.CUTS, context)
         as_h = self.parameterAsBool(parameters, self.SURFACE_HORIZON, context)
-        for lyr, role in [(l, "body") for l in bodies] + [(l, "horizon" if as_h else "surface") for l in surfs]:
+        for lyr, role in [(ly, "body") for ly in bodies] + [(ly, "horizon" if as_h else "surface") for ly in surfs]:
             layers[lyr.id()] = lyr
             zf = zfield if zfield and lyr.fields().indexOf(zfield) >= 0 else (
                 "" if qio.has_z(lyr) else qio.guess_z_field(lyr))

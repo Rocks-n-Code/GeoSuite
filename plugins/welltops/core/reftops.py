@@ -356,8 +356,8 @@ class RefTops:
                         rt.by_api = {k: [tuple(r) for r in v] for k, v in d["by_api"].items()}
                         rt.names = Counter(d["names"])
                         return rt
-                except Exception:  # noqa: BLE001  (a bad cache is rebuilt)
-                    pass
+                except Exception:  # noqa: BLE001
+                    rt = None                                 # a bad cache is rebuilt below
         rt = cls.read(src, progress)
         if cache:
             tmp = cache + ".tmp"

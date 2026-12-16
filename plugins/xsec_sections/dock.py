@@ -546,7 +546,7 @@ class XsecDock(QgsDockWidget):
         self.b_load.clicked.connect(self.load_settings)
         self.c_lines.layerChanged.connect(self.c_name.setLayer)
         self.c_lines.layerChanged.connect(
-            lambda l: self.r_layer.setChecked(True) if (l is not None and not self._loading) else None)
+            lambda ly: self.r_layer.setChecked(True) if (ly is not None and not self._loading) else None)
         self.c_wells.layerChanged.connect(self.c_wname.setLayer)
         self.c_wells.layerChanged.connect(self.c_wtop.setLayer)
         self.c_wells.layerChanged.connect(self.c_wbase.setLayer)
@@ -1025,13 +1025,13 @@ class XsecDock(QgsDockWidget):
     def _project_layers(self, pred):
         """Layers in Layers-panel order."""
         root = QgsProject.instance().layerTreeRoot()
-        order = [l for l in root.layerOrder()] if root is not None else []
-        rest = [l for l in QgsProject.instance().mapLayers().values() if l not in order]
-        return [l for l in order + rest if l is not None and pred(l)]
+        order = [ly for ly in root.layerOrder()] if root is not None else []
+        rest = [ly for ly in QgsProject.instance().mapLayers().values() if ly not in order]
+        return [ly for ly in order + rest if ly is not None and pred(ly)]
 
     def _panel_selection(self):
         try:
-            return [l.id() for l in self.iface.layerTreeView().selectedLayers()]
+            return [ly.id() for ly in self.iface.layerTreeView().selectedLayers()]
         except Exception:  # noqa: BLE001
             return []
 
@@ -1039,7 +1039,7 @@ class XsecDock(QgsDockWidget):
         return [it.layer_id for it in self.cfg.items if it.layer_id]
 
     def add_rasters(self):
-        lyrs = self._project_layers(lambda l: l.type() == QgsMapLayer.RasterLayer)
+        lyrs = self._project_layers(lambda ly: ly.type() == QgsMapLayer.RasterLayer)
         d = LayerPickDialog(lyrs, tr("Add raster horizons"), self, self._panel_selection(), self._in_use())
         if not d.exec_():
             return
@@ -1051,8 +1051,8 @@ class XsecDock(QgsDockWidget):
         self._changed()
 
     def add_points(self):
-        lyrs = self._project_layers(lambda l: l.type() == QgsMapLayer.VectorLayer and
-                                    QgsWkbTypes.geometryType(l.wkbType()) == QgsWkbTypes.PointGeometry)
+        lyrs = self._project_layers(lambda ly: ly.type() == QgsMapLayer.VectorLayer and
+                                    QgsWkbTypes.geometryType(ly.wkbType()) == QgsWkbTypes.PointGeometry)
         d = LayerPickDialog(lyrs, tr("Add point clouds"), self, self._panel_selection(), self._in_use())
         if not d.exec_():
             return
