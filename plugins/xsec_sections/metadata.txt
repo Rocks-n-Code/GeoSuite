@@ -4,7 +4,7 @@ qgisMinimumVersion=3.28
 description=Geologic cross sections from GeoTIFF horizons, 3D point clouds (sonar, salt bodies, caprock) and meshes (STL, GOCAD TS, OBJ).
 version=0.1.0
 author=Matthew W. Bauer
-email=bauer@agapito.com
+email=matthew.w.bauer.pg@gmail.com
 about=Draw or pick a section line and sample, along it:
     - gridded horizons (GeoTIFFs or any GDAL raster): straight or user-drawn bent paths, an optional averaged swath, gap projection off neighbouring horizons and stratigraphic order clipping, so units fill cleanly;
     - 3D point clouds (vector Point Z layers or points with an elevation field): cavern sonar shots, salt-diapir shells, top of caprock. Points within a slab around the section are projected onto it; bodies get an outline polygon (overhangs and several bodies per line are handled) and surfaces a trace that can join the horizon stack;

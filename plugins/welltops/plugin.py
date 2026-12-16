@@ -160,6 +160,8 @@ class WellTopsPlugin:
 
     def toggle(self, on):
         if on:
+            from .switch import close_other
+            close_other(self.iface, "welltops", "xsec_sections")
             self._ensure_ui()
             self.dock.show()
             self.sdock.show()
@@ -301,7 +303,7 @@ class WellTopsPlugin:
         self._restoring = False
         d.set_ref_list([p for p in ref.split("|") if p])
         self.load_reftops()
-        path = rd("gpkg")
+        path = rd("gpkg") or self._project_gpkg()      # also when the project wasn't saved after opening it
         if path and os.path.exists(path):
             self.open_store(path)
             secs = [a for a in rd("section").split(",") if a]
@@ -311,6 +313,22 @@ class WellTopsPlugin:
             except ValueError:
                 self.section_line = None
             self._restore_section(secs)
+
+    @staticmethod
+    def _project_key():
+        """QGIS-settings key for the current project file ('' for an unsaved project)."""
+        f = QgsProject.instance().fileName()
+        if not f:
+            return ""
+        import hashlib
+        h = hashlib.sha1(os.path.normcase(os.path.abspath(f)).encode(), usedforsecurity=False).hexdigest()[:16]
+        return f"welltops/gpkg_by_project/{h}"
+
+    def _project_gpkg(self):
+        """The tops GeoPackage last open in this project, kept in the QGIS settings too, so it comes
+        back even if the project wasn't saved after the file was opened."""
+        k = self._project_key()
+        return QgsSettings().value(k, "", str) if k else ""
 
     def _save_settings(self):
         if self.dock is None or self._restoring:
@@ -331,6 +349,8 @@ class WellTopsPlugin:
         w("datum", self.sdock.datum.currentData())
         w("reftops", "|".join(d.ref_list()))
         w("gpkg", self.store.path if self.store else "")
+        if self.store is not None and self._project_key():
+            QgsSettings().setValue(self._project_key(), self.store.path)
         w("section", ",".join(self.section))
         w("logs_mode", self.sdock.logs_mode.currentData())
         w("zone_tops", "|".join(d.zone_tops()))

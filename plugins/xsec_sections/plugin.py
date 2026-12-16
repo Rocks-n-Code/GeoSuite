@@ -137,6 +137,8 @@ class XsecPlugin:
 
     def toggle(self, on):
         if on:
+            from .switch import close_other
+            close_other(self.iface, "xsec_sections", "welltops")
             self._ensure_ui()
             self.dock.show()
             self.view.show()

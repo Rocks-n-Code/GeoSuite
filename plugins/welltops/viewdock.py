@@ -232,6 +232,7 @@ class SectionDock(QgsDockWidget):
         self.b_dock.setText(tr("Dock"))
         self.b_dock.setToolTip(tr("Put the window back into the QGIS window"))
         self.b_dock.setVisible(False)
+        self.b_help.setVisible(False)            # docked: the title bar has the help button
         self.b_dock.clicked.connect(lambda: self.set_floating_window(False))
         bar.addWidget(QLabel(tr("Logs")))
         bar.addWidget(self.logs_mode)
@@ -277,6 +278,7 @@ class SectionDock(QgsDockWidget):
 
     def _top_level_changed(self, floating):
         self.b_dock.setVisible(floating)
+        self.b_help.setVisible(floating)
         if floating and not self.isFullScreen() and self.titleBarWidget() is not None:
             self._when_released()
         self._check_chrome_later()
@@ -301,6 +303,7 @@ class SectionDock(QgsDockWidget):
                 self.setTitleBarWidget(self.title)
                 self.title.show()
             self.b_dock.setVisible(False)
+            self.b_help.setVisible(False)            # docked: the title bar has the help button
         elif self.titleBarWidget() is not None or not (self.windowFlags() & Qt.WindowMinimizeButtonHint) \
                 or (self.windowFlags() & Qt.Tool) == Qt.Tool:
             if self.isVisible():
@@ -333,12 +336,14 @@ class SectionDock(QgsDockWidget):
             self.setGeometry(g)
             self.show()
             self.b_dock.setVisible(True)
+            self.b_help.setVisible(True)             # floating: no title-bar help, so show it here
         else:
             if self.isFullScreen() or self.isMaximized():
                 self.showNormal()
             self.setTitleBarWidget(self.title)
             self.setFloating(False)
             self.b_dock.setVisible(False)
+            self.b_help.setVisible(False)            # docked: the title bar has the help button
             self.show()
 
     def toggle_floating(self):

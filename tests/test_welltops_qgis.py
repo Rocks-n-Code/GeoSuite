@@ -51,6 +51,18 @@ from qgis.PyQt.QtWidgets import QMessageBox  # noqa: E402
 from qgis.PyQt.QtCore import Qt  # noqa: E402
 
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
+
+
+def _box(kind):
+    """A message box would wait for a click forever (offscreen): print it and go on."""
+    def f(parent, title, text, *a, **k):
+        print(f"     [{kind}] {title}: {text}", flush=True)
+        return QMessageBox.Ok
+    return staticmethod(f)
+
+
+for _k in ("warning", "information", "critical"):
+    setattr(QMessageBox, _k, _box(_k))
 iface = get_iface()
 prj = QgsProject.instance()
 prj.setCrs(QgsCoordinateReferenceSystem("EPSG:26914"))
@@ -245,8 +257,41 @@ def t_window():
             f = sd.windowFlags()
             assert sd.isFloating() and sd.titleBarWidget() is None and (f & Qt.WindowMinimizeButtonHint) \
                 and (f & Qt.Tool) != Qt.Tool, (int(f), sd.titleBarWidget())
+            assert sd.b_help.isVisible()                       # floating: the toolbar ? is the only help
         else:
             assert not sd.isFloating() and sd.titleBarWidget() is sd.title and sd.title.b_full.isVisible()
+            assert not sd.b_help.isVisible()                   # docked: only the title bar's ?
+    # opening Well Tops closes Xsec (setting "close": no prompt); "keep" leaves it open
+    from qgis.core import QgsProject, QgsSettings
+    from qgis.PyQt.QtWidgets import QDockWidget
+    from welltops.switch import KEY, close_other
+    old_choice = QgsSettings().value(KEY, None)
+    xd = QDockWidget("Xsec", mw)
+    xd.setObjectName("XsecDock")
+    mw.addDockWidget(Qt.LeftDockWidgetArea, xd)
+    xd.show()
+    try:
+        QgsSettings().setValue(KEY, "keep")
+        close_other(iface, "welltops", "xsec_sections")
+        assert xd.isVisible()
+        QgsSettings().setValue(KEY, "close")
+        close_other(iface, "welltops", "xsec_sections")
+        assert not xd.isVisible()
+    finally:
+        QgsSettings().remove(KEY) if old_choice is None else QgsSettings().setValue(KEY, old_choice)
+        mw.removeDockWidget(xd)
+        xd.deleteLater()
+    # the tops file is remembered for the project in the QGIS settings too
+    prj = QgsProject.instance()
+    old_name = prj.fileName()
+    prj.setFileName(str(OUT / "remember.qgz"))
+    try:
+        pl._save_settings()
+        assert pl._project_gpkg() == pl.store.path, (pl._project_gpkg(), pl.store.path)
+    finally:
+        QgsSettings().remove(pl._project_key())
+        prj.setFileName(old_name)
+    assert pl._project_key() == "" or old_name
     # overview: visible, inside the view, moves the view on click and drag
     pl.zoom_to_active()
     v.scale(1.0, 3.0)
@@ -566,11 +611,18 @@ def t_regedit_more():
     def send(kind, pt, buttons):
         QApplication.sendEvent(v.viewport(), QMouseEvent(kind, QPointF(pt), QPointF(v.viewport().mapToGlobal(pt)),
                                                          Qt.LeftButton, buttons, Qt.NoModifier))
-    pos = QPoint(int(v.vx((s.left + (s.right or dlg.cal.width)) / 2)), int(v.vy(B)))
+    # drag the bottom up, but stay below the deepest tie point (screen px per row depend on the display)
+    deep = max((r for _, r in s.points), default=s.top)
+    assert B - deep > 8, (B, deep)
+    target = deep + (B - deep) // 2
+    x = int(v.vx((s.left + (s.right or dlg.cal.width)) / 2))
+    pos = QPoint(x, int(v.vy(B)))
+    end = QPoint(x, int(v.vy(target)))
+    assert end.y() < pos.y() - 3, (pos, end)
     send(QEvent.MouseButtonPress, pos, Qt.LeftButton)
     for k in range(1, 5):
-        send(QEvent.MouseMove, pos - QPoint(0, 15 * k), Qt.LeftButton)
-    send(QEvent.MouseButtonRelease, pos - QPoint(0, 60), Qt.NoButton)
+        send(QEvent.MouseMove, pos + (end - pos) * k / 4, Qt.LeftButton)
+    send(QEvent.MouseButtonRelease, end, Qt.NoButton)
     s = dlg.cal.sections[last]
     assert s.footer is not None and s.bottom < B, (s.footer, s.bottom, B)
     txt = ce.lic_text(dlg.cal)

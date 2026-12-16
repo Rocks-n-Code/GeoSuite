@@ -111,7 +111,7 @@ Kansas comes first, for the Hutchinson Salt Member project. The KGS public tops
   Tests: Well Tops 16/16, Surface Grid 5/5.
   Still to do before upload:
   - metadata filled 2026-12-14: github.com/Rocks-n-Code/GeoSuite (homepage,
-    repository, tracker /issues), email bauer@agapito.com, copyright Matt.
+    repository, tracker /issues), email bauer@agapito.com (changed 2026-12-16 to matthew.w.bauer.pg@gmail.com, see below), copyright Matt.
     Code pushed to main 2026-12-14 (commit 5e19b5d, over HTTPS: no SSH key here);
   - no OSGeo ID needed: plugins.qgis.org login takes GitHub/GitLab/Google;
   - qgisMaximumVersion is left empty (= 3.99). For "QGIS 4 Ready" the code needs
@@ -174,3 +174,12 @@ Real-data numbers (KS):
 - Show picks and wells in Xsec sections; feed the surfaces into Xsec STL export.
 - Publish: see the 2026-12-14 checklist above (push the code to the repo, then upload
   dist/*.zip at plugins.qgis.org/plugins/add/ signed in with GitHub).
+
+## 2026-12-16: personal contact, no company promotion (Petra contract)
+- Plugin contact email is now matthew.w.bauer.pg@gmail.com. Agapito's S&P Petra agreement (MSA §4.B.4) lets
+  S&P terminate if the Subscriber (Agapito) distributes a competing product, so GeoSuite stays a personal
+  project with no company branding.
+- The Agapito / E3 promotion (help, panel footer, Processing help) is kept in `git stash` ("on hold
+  2026-12-16"). Restore it, and switch the email back if wanted, after Agapito stops renewing Petra.
+- Well Tops and Xsec close each other when opened (prompt, "geosuite/switch" setting). Well Tops
+  remembers its tops file per project file in the QGIS settings too.
